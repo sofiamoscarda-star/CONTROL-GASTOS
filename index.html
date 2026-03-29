@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Control de Gastos</title>
+    <title>Control de Gastos Interactivo</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
@@ -19,65 +19,16 @@
             --ahorro-color: #64b5f6;
         }
 
-        body {
-            font-family: 'Poppins', sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            margin: 0;
-            padding: 20px;
-        }
+        body { font-family: 'Poppins', sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 20px; }
 
-        .header-title {
-            background-color: var(--primary-pink);
-            color: white;
-            text-align: center;
-            padding: 15px;
-            border-radius: 10px;
-            font-size: 24px;
-            font-weight: 600;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            margin-bottom: 20px;
-            position: relative;
-        }
+        .header-title { background-color: var(--primary-pink); color: white; text-align: center; padding: 15px; border-radius: 10px; font-size: 24px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 20px; position: relative; }
+        
+        .user-info { font-size: 12px; font-weight: 400; text-transform: none; margin-top: 5px; letter-spacing: normal; }
+        .user-info button { background-color: white; color: var(--dark-pink); padding: 2px 8px; border-radius: 4px; font-size: 10px; margin-left: 10px; border: none; cursor: pointer; font-weight: bold;}
 
-        /* Pequeño añadido para mostrar el usuario en el header sin romper tu diseño */
-        .user-info {
-            font-size: 12px;
-            font-weight: 400;
-            text-transform: none;
-            margin-top: 5px;
-            letter-spacing: normal;
-        }
-        .user-info button {
-            background-color: white;
-            color: var(--dark-pink);
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-size: 10px;
-            margin-left: 10px;
-        }
-
-        .container {
-            display: grid;
-            grid-template-columns: 2fr 1fr;
-            gap: 20px;
-            margin-bottom: 80px; 
-        }
-
-        .box {
-            background-color: var(--white);
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-        }
-
-        h3 {
-            color: var(--dark-pink);
-            border-bottom: 2px solid var(--primary-pink);
-            padding-bottom: 5px;
-            margin-top: 0;
-        }
+        .container { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 80px; }
+        .box { background-color: var(--white); padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        h3 { color: var(--dark-pink); border-bottom: 2px solid var(--primary-pink); padding-bottom: 5px; margin-top: 0; }
 
         .form-group { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
         input, select, button { padding: 8px; border: 1px solid #ccc; border-radius: 5px; font-family: inherit; }
@@ -145,7 +96,7 @@
                 <input type="text" id="categoria" list="lista-categorias" placeholder="Categoría (Solo Egresos)">
                 <datalist id="lista-categorias"></datalist>
 
-                <button type="submit">Agregar</button>
+                <button type="submit" id="btn-agregar">Agregar</button>
             </form>
 
             <table id="tabla-gastos">
@@ -167,23 +118,10 @@
         <div class="box right-column">
             <h3>Informe</h3>
             <div class="informe-grid">
-                <div class="informe-card">
-                    Total Ingresos
-                    <span id="tot-ingresos">$0.00</span>
-                    <div class="sub-data" id="sub-ingresos">Ef: $0 | Trans/Tarj: $0</div>
-                </div>
-                <div class="informe-card">
-                    Total Gastos
-                    <span id="tot-gastos">$0.00</span>
-                </div>
-                <div class="informe-card full-width hide-on-anual" id="card-libre">
-                    Dinero Libre
-                    <span id="tot-libre">$0.00</span>
-                </div>
-                <div class="informe-card full-width">
-                    Dinero Ahorrado
-                    <span id="tot-ahorros">$0.00</span>
-                </div>
+                <div class="informe-card">Total Ingresos <span id="tot-ingresos">$0.00</span><div class="sub-data" id="sub-ingresos">Ef: $0 | Trans/Tarj: $0</div></div>
+                <div class="informe-card">Total Gastos <span id="tot-gastos">$0.00</span></div>
+                <div class="informe-card full-width hide-on-anual" id="card-libre">Dinero Libre <span id="tot-libre">$0.00</span></div>
+                <div class="informe-card full-width">Dinero Ahorrado <span id="tot-ahorros">$0.00</span></div>
             </div>
 
             <h3 style="margin-top: 20px;">Gráfico de Gastos</h3>
@@ -198,8 +136,23 @@
 
     <div class="tabs-container" id="tabs"></div>
 
-    <script>
-        // --- NUEVO SISTEMA DE ALMACENAMIENTO POR USUARIO ---
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        // Tu configuración de Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyAk9XCM7u5SSLHef5E0BbjZSCmKkA8asBg",
+            authDomain: "mis-gastos-control.firebaseapp.com",
+            projectId: "mis-gastos-control",
+            storageBucket: "mis-gastos-control.firebasestorage.app",
+            messagingSenderId: "691245842635",
+            appId: "1:691245842635:web:4ab73dc6312848871b5b4e"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
         const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
         
         let usuarioActual = localStorage.getItem('usuarioActivo') || 'Franco';
@@ -208,75 +161,70 @@
         let mesActual = 'Enero';
         let chartInstance = null;
 
-        function cargarDatos() {
-            const savedData = localStorage.getItem(`gastosData_${usuarioActual}`);
-            if (savedData) {
-                datos = JSON.parse(savedData);
-            } else {
-                datos = { transacciones: [] }; // Vacío si es un usuario nuevo
-            }
-
-            const savedColores = localStorage.getItem(`gastosColores_${usuarioActual}`);
-            if (savedColores) {
-                coloresCategorias = JSON.parse(savedColores);
+        // --- FUNCIONES DE BASE DE DATOS (NUBE) ---
+        async function cargarDatos() {
+            document.getElementById('nombre-usuario').textContent = "Cargando...";
+            
+            // 1. Cargar Colores del perfil
+            const perfilRef = doc(db, "perfiles", usuarioActual);
+            const perfilSnap = await getDoc(perfilRef);
+            
+            if (perfilSnap.exists() && perfilSnap.data().colores) {
+                coloresCategorias = perfilSnap.data().colores;
             } else {
                 coloresCategorias = { "Supermercado": "#ff9999", "Transporte": "#99ccff", "Ropa": "#ffcc99", "Comida": "#c2c2f0" };
+                await setDoc(perfilRef, { colores: coloresCategorias });
             }
 
+            // 2. Cargar Transacciones del usuario
+            datos.transacciones = [];
+            const transRef = collection(db, `usuarios/${usuarioActual}/transacciones`);
+            const querySnapshot = await getDocs(transRef);
+            
+            querySnapshot.forEach((docSnap) => {
+                const t = docSnap.data();
+                t.id = docSnap.id; // El ID ahora lo da Firebase
+                datos.transacciones.push(t);
+            });
+
             document.getElementById('nombre-usuario').textContent = usuarioActual;
+            actualizarDatalistCategorias();
+            actualizarVista();
         }
 
-        function guardarDatos() { 
-            localStorage.setItem(`gastosData_${usuarioActual}`, JSON.stringify(datos)); 
+        async function guardarColorEnNube() {
+            const perfilRef = doc(db, "perfiles", usuarioActual);
+            await setDoc(perfilRef, { colores: coloresCategorias }, { merge: true });
         }
+
+        // --- FUNCIONES DE INTERFAZ EXPUESTAS A WINDOW ---
+        // Al usar 'type="module"', las funciones deben enviarse a la ventana (window) para que el HTML las pueda usar.
         
-        function guardarColores() { 
-            localStorage.setItem(`gastosColores_${usuarioActual}`, JSON.stringify(coloresCategorias)); 
-        }
-
-        function cambiarUsuario() {
+        window.cambiarUsuario = async function() {
             const nuevoUsuario = prompt("Ingresa el nombre del perfil que deseas usar o crear (ej: Franco, Ahorros, Trabajo):");
             if (nuevoUsuario && nuevoUsuario.trim() !== "") {
                 usuarioActual = nuevoUsuario.trim();
-                localStorage.setItem('usuarioActivo', usuarioActual); // Recordar el último usuario usado
-                init(); // Reiniciar la app con el nuevo usuario
+                localStorage.setItem('usuarioActivo', usuarioActual); 
+                await cargarDatos();
             }
         }
 
-        function init() {
-            cargarDatos();
-            renderTabs();
-            actualizarVista();
-            actualizarDatalistCategorias();
-            
-            // Inicializar fecha de hoy en el input como pediste
-            document.getElementById('fecha').valueAsDate = new Date();
-            toggleCategoria(); 
+        window.toggleCategoria = function() {
+            const tipo = document.getElementById('tipo').value;
+            const inputCat = document.getElementById('categoria');
+            if (tipo === 'Egreso') {
+                inputCat.disabled = false; inputCat.required = true;
+            } else {
+                inputCat.disabled = true; inputCat.required = false; inputCat.value = '';
+            }
         }
 
-        // --- RESTO DE LA LÓGICA (INTACTA) ---
-
-        function renderTabs() {
-            const tabsContainer = document.getElementById('tabs');
-            tabsContainer.innerHTML = '';
-            
-            [...meses, 'Resumen Anual'].forEach(mes => {
-                const btn = document.createElement('button');
-                btn.className = `tab ${mes === mesActual ? 'active' : ''}`;
-                btn.textContent = mes;
-                btn.onclick = () => cambiarMes(mes);
-                tabsContainer.appendChild(btn);
-            });
-        }
-
-        function cambiarMes(mes) {
+        window.cambiarMes = function(mes) {
             mesActual = mes;
             document.getElementById('main-title').textContent = mes === 'Resumen Anual' ? 'Resumen Anual' : `Control de Gastos - ${mes}`;
             
             const elementosOcultables = document.querySelectorAll('.hide-on-anual');
-            elementosOcultables.forEach(el => {
-                el.style.display = mes === 'Resumen Anual' ? 'none' : (el.tagName === 'DIV' ? 'block' : 'table-row');
-            });
+            elementosOcultables.forEach(el => el.style.display = mes === 'Resumen Anual' ? 'none' : (el.tagName === 'DIV' ? 'block' : 'table-row'));
             document.getElementById('panel-transacciones').style.display = mes === 'Resumen Anual' ? 'none' : 'block';
             document.querySelector('.container').style.gridTemplateColumns = mes === 'Resumen Anual' ? '1fr' : '2fr 1fr';
 
@@ -284,28 +232,31 @@
             actualizarVista();
         }
 
-        function toggleCategoria() {
-            const tipo = document.getElementById('tipo').value;
-            const inputCat = document.getElementById('categoria');
-            if (tipo === 'Egreso') {
-                inputCat.disabled = false;
-                inputCat.required = true;
-            } else {
-                inputCat.disabled = true;
-                inputCat.required = false;
-                inputCat.value = '';
-            }
+        window.eliminarTransaccion = async function(id) {
+            // Eliminamos de Firebase
+            await deleteDoc(doc(db, `usuarios/${usuarioActual}/transacciones`, id));
+            // Eliminamos visualmente
+            datos.transacciones = datos.transacciones.filter(t => t.id !== id);
+            actualizarVista();
         }
 
-        document.getElementById('transaccion-form').addEventListener('submit', function(e) {
+        window.cambiarColorCategoria = async function(cat, nuevoColor) {
+            coloresCategorias[cat] = nuevoColor;
+            await guardarColorEnNube();
+            actualizarVista(); 
+        }
+
+        // --- LÓGICA DE EVENTOS ---
+        document.getElementById('transaccion-form').addEventListener('submit', async function(e) {
             e.preventDefault();
+            const btn = document.getElementById('btn-agregar');
+            btn.textContent = "Guardando..."; btn.disabled = true;
+
             const tipo = document.getElementById('tipo').value;
             let cat = document.getElementById('categoria').value.trim();
-
             if(cat) cat = cat.charAt(0).toUpperCase() + cat.slice(1).toLowerCase();
 
             const nuevaTransaccion = {
-                id: Date.now(),
                 mes: mesActual,
                 fecha: document.getElementById('fecha').value,
                 concepto: document.getElementById('concepto').value,
@@ -315,35 +266,44 @@
                 categoria: tipo === 'Egreso' ? cat : '-'
             };
 
+            // Guardar en Firebase
+            const transRef = collection(db, `usuarios/${usuarioActual}/transacciones`);
+            const docRef = await addDoc(transRef, nuevaTransaccion);
+            
+            // Guardar localmente para no tener que recargar todo
+            nuevaTransaccion.id = docRef.id;
+            datos.transacciones.push(nuevaTransaccion);
+
             if (tipo === 'Egreso' && cat && !coloresCategorias[cat]) {
-                const randomColor = '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6, '0');
-                coloresCategorias[cat] = randomColor;
-                guardarColores();
+                coloresCategorias[cat] = '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6, '0');
+                await guardarColorEnNube();
                 actualizarDatalistCategorias();
             }
 
-            datos.transacciones.push(nuevaTransaccion);
-            guardarDatos();
-            
-            // Solo reseteamos los textos, no la fecha
             document.getElementById('concepto').value = '';
             document.getElementById('valor').value = '';
             document.getElementById('categoria').value = '';
-            
             toggleCategoria();
             actualizarVista();
+
+            btn.textContent = "Agregar"; btn.disabled = false;
         });
 
-        function eliminarTransaccion(id) {
-            datos.transacciones = datos.transacciones.filter(t => t.id !== id);
-            guardarDatos();
-            actualizarVista();
+        // --- RENDERIZADO VISUAL ---
+        function renderTabs() {
+            const tabsContainer = document.getElementById('tabs');
+            tabsContainer.innerHTML = '';
+            [...meses, 'Resumen Anual'].forEach(mes => {
+                const btn = document.createElement('button');
+                btn.className = `tab ${mes === mesActual ? 'active' : ''}`;
+                btn.textContent = mes;
+                btn.onclick = () => window.cambiarMes(mes);
+                tabsContainer.appendChild(btn);
+            });
         }
 
         function actualizarVista() {
-            const transaccionesVista = mesActual === 'Resumen Anual' 
-                ? datos.transacciones 
-                : datos.transacciones.filter(t => t.mes === mesActual);
+            const transaccionesVista = mesActual === 'Resumen Anual' ? datos.transacciones : datos.transacciones.filter(t => t.mes === mesActual);
 
             if (mesActual !== 'Resumen Anual') {
                 renderizarTabla(transaccionesVista);
@@ -366,7 +326,7 @@
                         <td><span class="badge ${t.tipo.toLowerCase()}">${t.tipo}</span></td>
                         <td>${t.medio}</td>
                         <td>${t.categoria}</td>
-                        <td><button onclick="eliminarTransaccion(${t.id})" style="padding: 2px 6px; font-size: 10px; background: #666;">X</button></td>
+                        <td><button onclick="window.eliminarTransaccion('${t.id}')" style="padding: 2px 6px; font-size: 10px; background: #666;">X</button></td>
                     </tr>
                 `;
             });
@@ -374,16 +334,11 @@
 
         function calcularInforme(trans) {
             let ingresosEf = 0, ingresosTrans = 0, gastos = 0, ahorros = 0;
-
             trans.forEach(t => {
-                if (t.tipo === 'Ingreso') {
-                    if (t.medio === 'Efectivo') ingresosEf += t.valor;
-                    else ingresosTrans += t.valor; 
-                }
+                if (t.tipo === 'Ingreso') { t.medio === 'Efectivo' ? ingresosEf += t.valor : ingresosTrans += t.valor; }
                 if (t.tipo === 'Egreso') gastos += t.valor;
                 if (t.tipo === 'Ahorro') ahorros += t.valor;
             });
-
             const totalIngresos = ingresosEf + ingresosTrans;
             const dineroLibre = totalIngresos - gastos;
 
@@ -396,50 +351,38 @@
 
         function renderizarGrafico(trans) {
             const ctx = document.getElementById('graficoGastos').getContext('2d');
-            
             const gastosPorCategoria = {};
-            trans.filter(t => t.tipo === 'Egreso').forEach(t => {
-                gastosPorCategoria[t.categoria] = (gastosPorCategoria[t.categoria] || 0) + t.valor;
-            });
+            trans.filter(t => t.tipo === 'Egreso').forEach(t => { gastosPorCategoria[t.categoria] = (gastosPorCategoria[t.categoria] || 0) + t.valor; });
 
             const labels = Object.keys(gastosPorCategoria);
             const data = Object.values(gastosPorCategoria);
             const backgroundColors = labels.map(label => coloresCategorias[label] || '#999999');
 
             if (chartInstance) chartInstance.destroy();
-
-            chartInstance = new Chart(ctx, {
-                type: 'pie',
-                data: { labels: labels, datasets: [{ data: data, backgroundColor: backgroundColors, borderWidth: 1 }] },
-                options: { responsive: true, plugins: { tooltip: { callbacks: { label: function(context) { return (context.label || '') + ': $' + context.raw.toLocaleString('es-AR'); } } } } }
-            });
+            chartInstance = new Chart(ctx, { type: 'pie', data: { labels: labels, datasets: [{ data: data, backgroundColor: backgroundColors, borderWidth: 1 }] }, options: { responsive: true, plugins: { tooltip: { callbacks: { label: function(context) { return (context.label || '') + ': $' + context.raw.toLocaleString('es-AR'); } } } } } });
         }
 
         function actualizarDatalistCategorias() {
             const datalist = document.getElementById('lista-categorias');
             datalist.innerHTML = '';
-            Object.keys(coloresCategorias).forEach(cat => {
-                const option = document.createElement('option');
-                option.value = cat;
-                datalist.appendChild(option);
-            });
+            Object.keys(coloresCategorias).forEach(cat => { const option = document.createElement('option'); option.value = cat; datalist.appendChild(option); });
         }
 
         function renderizarPanelColores() {
             const panel = document.getElementById('lista-colores');
             panel.innerHTML = '';
             Object.keys(coloresCategorias).forEach(cat => {
-                panel.innerHTML += `<div class="color-item"><span>${cat}</span><input type="color" value="${coloresCategorias[cat]}" onchange="cambiarColorCategoria('${cat}', this.value)"></div>`;
+                panel.innerHTML += `<div class="color-item"><span>${cat}</span><input type="color" value="${coloresCategorias[cat]}" onchange="window.cambiarColorCategoria('${cat}', this.value)"></div>`;
             });
         }
 
-        function cambiarColorCategoria(cat, nuevoColor) {
-            coloresCategorias[cat] = nuevoColor;
-            guardarColores();
-            actualizarVista(); 
-        }
-
-        window.onload = init;
+        // --- INICIALIZACIÓN ---
+        window.onload = async () => {
+            renderTabs();
+            document.getElementById('fecha').valueAsDate = new Date();
+            window.toggleCategoria();
+            await cargarDatos();
+        };
     </script>
 </body>
 </html>
