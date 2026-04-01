@@ -58,6 +58,53 @@
         .tab { padding: 10px 15px; margin: 0 5px; border: none; background-color: #eee; border-radius: 5px; cursor: pointer; font-weight: 600; white-space: nowrap; }
         .tab.active { background-color: var(--primary-pink); color: white; }
         .hide-on-anual { display: block; }
+
+        /* --- ADAPTACIÓN A CELULARES --- */
+
+        /* Contenedor para que la tabla tenga scroll en móviles */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin-top: 15px;
+        }
+
+        /* Cuando se activa la vista anual */
+        .container.vista-anual {
+            grid-template-columns: 1fr;
+        }
+
+        /* Reglas específicas para pantallas de celular (menos de 768px) */
+        @media (max-width: 768px) {
+            /* Pasamos de 2 columnas a 1 columna */
+            .container {
+                grid-template-columns: 1fr;
+                margin-bottom: 70px; /* Espacio para las pestañas de abajo */
+            }
+
+            /* Ajuste del título */
+            .header-title {
+                font-size: 18px;
+                padding: 12px;
+            }
+
+            /* Los inputs del formulario ocupan el 100% del ancho */
+            .form-group {
+                flex-direction: column;
+            }
+            
+            .form-group input, 
+            .form-group select, 
+            .form-group button {
+                width: 100%;
+                box-sizing: border-box;
+            }
+
+            /* Las tarjetas de informe pasan a 1 sola columna si no entran */
+            .informe-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 <body>
@@ -99,20 +146,22 @@
                 <button type="submit" id="btn-agregar">Agregar</button>
             </form>
 
-            <table id="tabla-gastos">
-                <thead>
-                    <tr>
-                        <th>Fecha</th>
-                        <th>Concepto</th>
-                        <th>Valor</th>
-                        <th>Tipo</th>
-                        <th>Medio</th>
-                        <th>Categoría</th>
-                        <th>X</th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
+            <div class="table-responsive">
+                <table id="tabla-gastos">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Concepto</th>
+                            <th>Valor</th>
+                            <th>Tipo</th>
+                            <th>Medio</th>
+                            <th>Categoría</th>
+                            <th>X</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
         </div>
 
         <div class="box right-column">
@@ -226,7 +275,14 @@
             const elementosOcultables = document.querySelectorAll('.hide-on-anual');
             elementosOcultables.forEach(el => el.style.display = mes === 'Resumen Anual' ? 'none' : (el.tagName === 'DIV' ? 'block' : 'table-row'));
             document.getElementById('panel-transacciones').style.display = mes === 'Resumen Anual' ? 'none' : 'block';
-            document.querySelector('.container').style.gridTemplateColumns = mes === 'Resumen Anual' ? '1fr' : '2fr 1fr';
+            
+            // NUEVA LÓGICA: En lugar de cambiar el style, usamos una clase
+            const container = document.querySelector('.container');
+            if (mes === 'Resumen Anual') {
+                container.classList.add('vista-anual');
+            } else {
+                container.classList.remove('vista-anual');
+            }
 
             renderTabs();
             actualizarVista();
